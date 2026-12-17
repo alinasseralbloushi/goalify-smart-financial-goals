@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Goalify – Smart Financial Goals"
+description = "An AI-powered financial goal management platform that helps university students, employees, and young adults plan, track, and achieve savings goals with smart personalized saving plans and Supabase persistence."
+version = "1.0.0"
+id = "artifacts/goalify"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21288
+
+[services.development]
+run = "pnpm --filter @workspace/goalify run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/goalify", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/goalify/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21288"
+BASE_PATH = "/"

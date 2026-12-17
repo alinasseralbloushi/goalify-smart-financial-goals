@@ -1,0 +1,741 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Goalify – Smart Financial Goals API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: goals
+    description: Financial goal management and savings contributions
+  - name: dashboard
+    description: Savings dashboard aggregates and recent activity
+  - name: assistant
+    description: AI financial assistant and personalized saving plans
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get savings dashboard summary
+      description: Returns overall savings totals, progress, category breakdown, and recent contributions
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /goals:
+    get:
+      operationId: listGoals
+      tags: [goals]
+      summary: List all financial goals
+      description: Returns all saved financial goals with calculated progress and completion estimates
+      responses:
+        "200":
+          description: List of goals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Goal"
+    post:
+      operationId: createGoal
+      tags: [goals]
+      summary: Create a financial goal
+      description: Creates a new financial goal and persists it to Supabase
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoalInput"
+      responses:
+        "201":
+          description: Created goal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Goal"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /goals/{id}:
+    get:
+      operationId: getGoal
+      tags: [goals]
+      summary: Get a single financial goal with its contribution history
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Goal with contributions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoalDetail"
+        "404":
+          description: Goal not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateGoal
+      tags: [goals]
+      summary: Update a financial goal
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoalUpdate"
+      responses:
+        "200":
+          description: Updated goal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Goal"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Goal not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteGoal
+      tags: [goals]
+      summary: Delete a financial goal
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Goal deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteGoalResult"
+        "404":
+          description: Goal not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /goals/{id}/contributions:
+    get:
+      operationId: listContributions
+      tags: [goals]
+      summary: List savings contributions for a goal
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of contributions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Contribution"
+        "404":
+          description: Goal not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: addContribution
+      tags: [goals]
+      summary: Add a savings contribution to a goal
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContributionInput"
+      responses:
+        "201":
+          description: Contribution added and goal updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContributionResult"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Goal not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /assistant/plan:
+    post:
+      operationId: generateSavingsPlan
+      tags: [assistant]
+      summary: Generate a personalized AI savings plan
+      description: Analyzes the user's real goals and savings in Supabase to generate a structured saving plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SavingsPlanRequest"
+      responses:
+        "200":
+          description: Personalized savings plan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SavingsPlanResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /assistant/messages:
+    get:
+      operationId: listAssistantMessages
+      tags: [assistant]
+      summary: List AI financial assistant chat history
+      responses:
+        "200":
+          description: Chat message history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AssistantMessage"
+    delete:
+      operationId: clearAssistantMessages
+      tags: [assistant]
+      summary: Clear AI financial assistant chat history
+      responses:
+        "200":
+          description: Chat history cleared
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClearMessagesResult"
+
+  /assistant/chat:
+    post:
+      operationId: sendAssistantMessage
+      tags: [assistant]
+      summary: Ask the AI financial assistant a question
+      description: Responds using the user's real financial goals and savings data from Supabase
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssistantChatInput"
+      responses:
+        "200":
+          description: Assistant reply
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantChatResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    ContributionFrequency:
+      type: string
+      enum:
+        - weekly
+        - monthly
+
+    GoalCategory:
+      type: string
+      enum:
+        - car
+        - tech
+        - travel
+        - education
+        - emergency
+        - home
+        - lifestyle
+        - other
+
+    GoalStatus:
+      type: string
+      enum:
+        - active
+        - completed
+
+    Goal:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        category:
+          $ref: "#/components/schemas/GoalCategory"
+        targetAmount:
+          type: number
+        currentSavings:
+          type: number
+        contributionAmount:
+          type: number
+        contributionFrequency:
+          $ref: "#/components/schemas/ContributionFrequency"
+        remainingAmount:
+          type: number
+        progressPercent:
+          type: number
+        estimatedCompletionDate:
+          type: ["string", "null"]
+        estimatedPeriodsRemaining:
+          type: ["integer", "null"]
+        status:
+          $ref: "#/components/schemas/GoalStatus"
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - name
+        - category
+        - targetAmount
+        - currentSavings
+        - contributionAmount
+        - contributionFrequency
+        - remainingAmount
+        - progressPercent
+        - estimatedCompletionDate
+        - estimatedPeriodsRemaining
+        - status
+        - notes
+        - createdAt
+        - updatedAt
+
+    GoalInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        category:
+          $ref: "#/components/schemas/GoalCategory"
+        targetAmount:
+          type: number
+          minimum: 1
+        currentSavings:
+          type: number
+          minimum: 0
+        contributionAmount:
+          type: number
+          minimum: 1
+        contributionFrequency:
+          $ref: "#/components/schemas/ContributionFrequency"
+        notes:
+          type: ["string", "null"]
+          maxLength: 500
+      required:
+        - name
+        - category
+        - targetAmount
+        - currentSavings
+        - contributionAmount
+        - contributionFrequency
+
+    GoalUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        category:
+          $ref: "#/components/schemas/GoalCategory"
+        targetAmount:
+          type: number
+          minimum: 1
+        currentSavings:
+          type: number
+          minimum: 0
+        contributionAmount:
+          type: number
+          minimum: 1
+        contributionFrequency:
+          $ref: "#/components/schemas/ContributionFrequency"
+        notes:
+          type: ["string", "null"]
+          maxLength: 500
+
+    DeleteGoalResult:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+        id:
+          type: string
+      required:
+        - deleted
+        - id
+
+    Contribution:
+      type: object
+      properties:
+        id:
+          type: string
+        goalId:
+          type: string
+        amount:
+          type: number
+        note:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - goalId
+        - amount
+        - note
+        - createdAt
+
+    RecentContribution:
+      type: object
+      properties:
+        id:
+          type: string
+        goalId:
+          type: string
+        goalName:
+          type: string
+        amount:
+          type: number
+        note:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - goalId
+        - goalName
+        - amount
+        - note
+        - createdAt
+
+    ContributionInput:
+      type: object
+      properties:
+        amount:
+          type: number
+          minimum: 0.01
+        note:
+          type: ["string", "null"]
+          maxLength: 240
+      required:
+        - amount
+
+    ContributionResult:
+      type: object
+      properties:
+        contribution:
+          $ref: "#/components/schemas/Contribution"
+        goal:
+          $ref: "#/components/schemas/Goal"
+      required:
+        - contribution
+        - goal
+
+    GoalDetail:
+      type: object
+      properties:
+        goal:
+          $ref: "#/components/schemas/Goal"
+        contributions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Contribution"
+      required:
+        - goal
+        - contributions
+
+    CategoryBreakdownItem:
+      type: object
+      properties:
+        category:
+          $ref: "#/components/schemas/GoalCategory"
+        totalSaved:
+          type: number
+        totalTarget:
+          type: number
+        goalCount:
+          type: integer
+      required:
+        - category
+        - totalSaved
+        - totalTarget
+        - goalCount
+
+    DashboardSummary:
+      type: object
+      properties:
+        totalGoals:
+          type: integer
+        activeGoals:
+          type: integer
+        completedGoals:
+          type: integer
+        totalSaved:
+          type: number
+        totalTarget:
+          type: number
+        totalRemaining:
+          type: number
+        overallProgressPercent:
+          type: number
+        projectedMonthlySavings:
+          type: number
+        projectedWeeklySavings:
+          type: number
+        nextMilestoneGoal:
+          oneOf:
+            - $ref: "#/components/schemas/Goal"
+            - type: "null"
+        recentContributions:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecentContribution"
+        categoryBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryBreakdownItem"
+        databaseConnected:
+          type: boolean
+        databaseProvider:
+          type: string
+      required:
+        - totalGoals
+        - activeGoals
+        - completedGoals
+        - totalSaved
+        - totalTarget
+        - totalRemaining
+        - overallProgressPercent
+        - projectedMonthlySavings
+        - projectedWeeklySavings
+        - nextMilestoneGoal
+        - recentContributions
+        - categoryBreakdown
+        - databaseConnected
+        - databaseProvider
+
+    SavingsPlanRequest:
+      type: object
+      properties:
+        goalId:
+          type: ["string", "null"]
+        monthlyIncome:
+          type: ["number", "null"]
+          minimum: 0
+        monthlyExpenses:
+          type: ["number", "null"]
+          minimum: 0
+        customPrompt:
+          type: ["string", "null"]
+          maxLength: 500
+
+    GoalStrategy:
+      type: object
+      properties:
+        goalId:
+          type: string
+        goalName:
+          type: string
+        currentPaceDate:
+          type: ["string", "null"]
+        optimizedPaceDate:
+          type: ["string", "null"]
+        suggestedWeeklyAmount:
+          type: number
+        suggestedMonthlyAmount:
+          type: number
+        actionTip:
+          type: string
+      required:
+        - goalId
+        - goalName
+        - currentPaceDate
+        - optimizedPaceDate
+        - suggestedWeeklyAmount
+        - suggestedMonthlyAmount
+        - actionTip
+
+    SavingsPlanResponse:
+      type: object
+      properties:
+        summary:
+          type: string
+        recommendedWeeklySavings:
+          type: number
+        recommendedMonthlySavings:
+          type: number
+        estimatedTimeSavedDays:
+          type: integer
+        goalStrategies:
+          type: array
+          items:
+            $ref: "#/components/schemas/GoalStrategy"
+        accelerationTips:
+          type: array
+          items:
+            type: string
+        generatedAt:
+          type: string
+      required:
+        - summary
+        - recommendedWeeklySavings
+        - recommendedMonthlySavings
+        - estimatedTimeSavedDays
+        - goalStrategies
+        - accelerationTips
+        - generatedAt
+
+    AssistantMessageRole:
+      type: string
+      enum:
+        - user
+        - assistant
+
+    AssistantMessage:
+      type: object
+      properties:
+        id:
+          type: string
+        role:
+          $ref: "#/components/schemas/AssistantMessageRole"
+        content:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - role
+        - content
+        - createdAt
+
+    AssistantChatInput:
+      type: object
+      properties:
+        message:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        goalId:
+          type: ["string", "null"]
+      required:
+        - message
+
+    AssistantChatResponse:
+      type: object
+      properties:
+        userMessage:
+          $ref: "#/components/schemas/AssistantMessage"
+        assistantMessage:
+          $ref: "#/components/schemas/AssistantMessage"
+      required:
+        - userMessage
+        - assistantMessage
+
+    ClearMessagesResult:
+      type: object
+      properties:
+        cleared:
+          type: boolean
+      required:
+        - cleared
